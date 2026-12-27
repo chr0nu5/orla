@@ -12,6 +12,6 @@ trap 'rm -rf "$check"' EXIT
 ditto -x -k Orla.zip "$check"
 codesign --verify --strict --all-architectures "$check/Orla.app"
 for arch in arm64 x86_64; do
-    xcrun lipo -verify_arch "$arch" "$check/Orla.app/Contents/MacOS/Orla"
+    xcrun lipo "$check/Orla.app/Contents/MacOS/Orla" -verify_arch "$arch"
 done
 echo "Verified dist/Orla.zip and dist/Orla.zip.sha256"

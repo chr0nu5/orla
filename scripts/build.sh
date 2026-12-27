@@ -17,7 +17,7 @@ cp Resources/Info.plist "$app/Contents/Info.plist"
 install -m 755 "$bin/Orla" "$app/Contents/MacOS/Orla"
 plutil -lint "$app/Contents/Info.plist"
 for arch in arm64 x86_64; do
-    xcrun lipo -verify_arch "$arch" "$app/Contents/MacOS/Orla"
+    xcrun lipo "$app/Contents/MacOS/Orla" -verify_arch "$arch"
 done
 codesign --force --sign - "$app"
 codesign --verify --strict --all-architectures --verbose "$app"
