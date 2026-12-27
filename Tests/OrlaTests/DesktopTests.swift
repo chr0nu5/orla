@@ -85,6 +85,11 @@ struct DesktopTests {
         #expect(wallpaper.poster != nil)
         wallpaper.togglePause()
         #expect(wallpaper.state == .paused)
+        wallpaper.framing = .fit
+        wallpaper.allDisplays = false
+        wallpaper.pauseWhenHidden = false
+        wallpaper.pauseOnLowPower = false
+        #expect(wallpaper.state == .paused)
         await wallpaper.load(fixture("sound.mp4")).value
         #expect(wallpaper.error != nil)
         #expect(wallpaper.poster != nil)
@@ -97,6 +102,10 @@ struct DesktopTests {
         await restarted.restore()?.value
         #expect(restarted.poster != nil)
         #expect(restarted.state == .paused)
+        #expect(restarted.framing == .fit)
+        #expect(!restarted.allDisplays)
+        #expect(!restarted.pauseWhenHidden)
+        #expect(!restarted.pauseOnLowPower)
         #expect(restarted.preferences.videoURL == wallpaper.preferences.videoURL)
         let pending = wallpaper.load(fixture("loop.mp4"))
         wallpaper.remove()

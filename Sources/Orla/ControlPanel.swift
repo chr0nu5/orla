@@ -143,25 +143,22 @@ private struct DropTarget: NSViewRepresentable {
 
 private struct SettingsView: View {
     @ObservedObject var wallpaper: Wallpaper
-    @State private var login = SMAppService.mainApp.status
-    @State private var loginError = false
+    @StateObject private var login = LoginItem()
 
     var body: some View {
         VStack(spacing: 13) {
             LabeledContent("Scaling") {
-                Picker("Scaling", selection: Binding(
-                    get: { wallpaper.preferences.framing }, set: wallpaper.setFraming
-                )) {
+                Picker("Scaling", selection: $wallpaper.framing) {
                     Text("Fill").tag(Framing.fill)
                     Text("Fit").tag(Framing.fit)
                 }.pickerStyle(.segmented).labelsHidden().frame(width: 170)
             }
             Divider()
-            option("Show on all displays", wallpaper.preferences.allDisplays, wallpaper.setAllDisplays)
-            option("Pause when desktop is hidden", wallpaper.preferences.pauseWhenHidden, wallpaper.setPauseWhenHidden)
-            option("Pause in Low Power Mode", wallpaper.preferences.pauseOnLowPower, wallpaper.setPauseOnLowPower)
-            option("Open at login", login == .enabled || login == .requiresApproval, setLogin)
-            if login == .requiresApproval || loginError {
+            option("Show on all displays", $wallpaper.allDisplays)
+            option("Pause when desktop is hidden", $wallpaper.pauseWhenHidden)
+            option("Pause in Low Power Mode", $wallpaper.pauseOnLowPower)
+            option("Open at login", $login.enabled)
+            if login.needsAttention {
                 Button("Check Login Items in System Settings") {
                     SMAppService.openSystemSettingsLoginItems()
                 }.buttonStyle(.link)
@@ -177,21 +174,32 @@ private struct SettingsView: View {
         .font(.body)
     }
 
-    private func option(_ title: String, _ value: Bool, _ change: @escaping @MainActor @Sendable (Bool) -> Void) -> some View {
-        Toggle(isOn: Binding(get: { value }, set: change)) {
+    private func option(_ title: String, _ value: Binding<Bool>) -> some View {
+        Toggle(isOn: value) {
             Text(title).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
 
-    private func setLogin(_ enabled: Bool) {
-        do {
-            if enabled { try SMAppService.mainApp.register() }
-            else { try SMAppService.mainApp.unregister() }
-            loginError = false
-        } catch {
-            loginError = true
+@MainActor
+private final class LoginItem: ObservableObject {
+    @Published private var status = SMAppService.mainApp.status
+    @Published private var failed = false
+
+    var needsAttention: Bool { status == .requiresApproval || failed }
+
+    var enabled: Bool {
+        get { status == .enabled || status == .requiresApproval }
+        set {
+            do {
+                if newValue { try SMAppService.mainApp.register() }
+                else { try SMAppService.mainApp.unregister() }
+                failed = false
+            } catch {
+                failed = true
+            }
+            status = SMAppService.mainApp.status
         }
-        login = SMAppService.mainApp.status
     }
 }
 

@@ -68,24 +68,36 @@ final class Wallpaper: ObservableObject {
         refreshPlayback()
     }
 
-    func setFraming(_ framing: Framing) {
-        preferences.framing = framing
-        refreshDisplays()
+    var framing: Framing {
+        get { preferences.framing }
+        set {
+            preferences.framing = newValue
+            refreshDisplays()
+        }
     }
 
-    func setAllDisplays(_ all: Bool) {
-        preferences.allDisplays = all
-        refreshDisplays()
+    var allDisplays: Bool {
+        get { preferences.allDisplays }
+        set {
+            preferences.allDisplays = newValue
+            refreshDisplays()
+        }
     }
 
-    func setPauseOnLowPower(_ pause: Bool) {
-        preferences.pauseOnLowPower = pause
-        refreshPlayback()
+    var pauseOnLowPower: Bool {
+        get { preferences.pauseOnLowPower }
+        set {
+            preferences.pauseOnLowPower = newValue
+            refreshPlayback()
+        }
     }
 
-    func setPauseWhenHidden(_ pause: Bool) {
-        preferences.pauseWhenHidden = pause
-        refreshPlayback()
+    var pauseWhenHidden: Bool {
+        get { preferences.pauseWhenHidden }
+        set {
+            preferences.pauseWhenHidden = newValue
+            refreshPlayback()
+        }
     }
 
     func remove() {
