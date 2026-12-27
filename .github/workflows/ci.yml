@@ -1,0 +1,72 @@
+name: Build, test, and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Swift tests
+        run: swift test
+
+      - name: Build and verify the universal app
+        if: matrix.runner == 'macos-26'
+        run: ./scripts/package.sh
+
+      - name: Check release version and include notes
+        if: matrix.runner == 'macos-26' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(plutil -extract CFBundleShortVersionString raw dist/Orla.app/Contents/Info.plist)"
+          test "v$version" = "$GITHUB_REF_NAME"
+          cp "docs/releases/$version.md" dist/notes.md
+
+      - name: Archive the verified package
+        if: matrix.runner == 'macos-26'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Orla-universal
+          path: |
+            dist/Orla.zip
+            dist/Orla.zip.sha256
+            dist/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Orla-universal
+      - name: Verify checksum
+        run: sha256sum --check Orla.zip.sha256
+      - name: Publish the tagged build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Orla.zip Orla.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Orla ${GITHUB_REF_NAME#v}" --notes-file notes.md

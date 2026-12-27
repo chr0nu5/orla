@@ -1,0 +1,123 @@
+import AppKit
+import Combine
+
+@MainActor
+final class Wallpaper: ObservableObject {
+    private let defaults: UserDefaults
+    private let desktop = Desktop()
+    private var pending: Task<Void, Never>?
+    private var loop: VideoLoop?
+
+    @Published private(set) var preferences: Preferences {
+        didSet { preferences.save(to: defaults) }
+    }
+    @Published private(set) var poster: CGImage?
+    @Published private(set) var state: PlaybackState = .paused
+    @Published private(set) var loading = false
+    @Published private(set) var error: String?
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        preferences = .read(from: defaults)
+        desktop.onConditionsChange = { [weak self] in self?.refreshPlayback() }
+        desktop.onDisplaysChange = { [weak self] in self?.refreshDisplays() }
+    }
+
+    @discardableResult
+    func restore() -> Task<Void, Never>? {
+        guard let url = preferences.videoURL else { return nil }
+        return load(url, restoring: true)
+    }
+
+    @discardableResult
+    func load(_ url: URL, restoring: Bool = false) -> Task<Void, Never> {
+        pending?.cancel()
+        loading = true
+        error = nil
+        let task = Task { [weak self] in
+            do {
+                let video = try await Video.load(url)
+                guard !Task.isCancelled, let self else { return }
+                install(video, restoring: restoring)
+            } catch {
+                guard !Task.isCancelled, let self else { return }
+                self.error = (error as? VideoError ?? .unreadable).localizedDescription
+            }
+            self?.loading = false
+            self?.pending = nil
+        }
+        pending = task
+        return task
+    }
+
+    private func install(_ video: Video, restoring: Bool) {
+        stopPlayback()
+        poster = video.poster
+        preferences.videoURL = video.url
+        if !restoring { preferences.paused = false }
+        loop = VideoLoop(video: video) { [weak self] in
+            self?.stopPlayback()
+            self?.error = VideoError.playback.localizedDescription
+        }
+        refreshDisplays()
+        refreshPlayback()
+    }
+
+    func togglePause() {
+        preferences.paused.toggle()
+        refreshPlayback()
+    }
+
+    func setFraming(_ framing: Framing) {
+        preferences.framing = framing
+        refreshDisplays()
+    }
+
+    func setAllDisplays(_ all: Bool) {
+        preferences.allDisplays = all
+        refreshDisplays()
+    }
+
+    func setPauseOnLowPower(_ pause: Bool) {
+        preferences.pauseOnLowPower = pause
+        refreshPlayback()
+    }
+
+    func setPauseWhenHidden(_ pause: Bool) {
+        preferences.pauseWhenHidden = pause
+        refreshPlayback()
+    }
+
+    func remove() {
+        shutdown()
+        preferences.videoURL = nil
+        preferences.paused = false
+        error = nil
+    }
+
+    func shutdown() {
+        pending?.cancel()
+        pending = nil
+        loading = false
+        stopPlayback()
+    }
+
+    private func stopPlayback() {
+        loop?.stop()
+        loop = nil
+        desktop.clear()
+        poster = nil
+        state = .paused
+    }
+
+    private func refreshDisplays() {
+        guard let loop, let poster else { return }
+        desktop.show(player: loop.player, poster: poster, preferences: preferences)
+    }
+
+    private func refreshPlayback() {
+        guard let loop else { return }
+        state = desktop.conditions.state(for: preferences)
+        loop.setPlaying(state == .playing)
+    }
+}
