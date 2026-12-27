@@ -1,22 +1,22 @@
 name: Bug report
-description: Report a playback, display, or menu bar problem
+description: Report a playback, display, menu bar, or Lock Screen problem
 body:
   - type: textarea
     id: problem
     attributes:
       label: What happened?
-      description: Include the steps to reproduce, what you expected, and what you saw.
+      description: Include the steps to reproduce, what you expected, and what you saw. For Lock Screen issues, mention whether the problem appeared during setup, on the first or a later lock, or when restoring your wallpaper.
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: Orla version, macOS version, and Mac architecture
-      placeholder: Orla 0.1.0, macOS 15.5, Apple silicon
+      placeholder: Orla 0.2.0, macOS 26.6.2, Apple silicon
     validations:
       required: true
   - type: textarea
     id: setup
     attributes:
       label: Video and displays
-      description: If relevant, include the container, codec, resolution, frame rate, display count, and power settings. Omit personal paths and private footage.
+      description: If relevant, include the container, codec, resolution, frame rate, display count, and power settings. Omit personal paths, private footage, and wallpaper backups.

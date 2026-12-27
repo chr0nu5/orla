@@ -5,6 +5,8 @@
 <p align="center">
   <a href="https://github.com/chr0nu5/orla/releases/latest/download/Orla.zip"><strong>Download Orla for Mac ↓</strong></a>
   &nbsp; · &nbsp;
+  <a href="docs/lock-screen.md">Lock Screen guide</a>
+  &nbsp; · &nbsp;
   <a href="https://github.com/chr0nu5/orla/releases">Release notes</a>
   &nbsp; · &nbsp;
   <a href="#build-from-source">Build from source</a>
@@ -17,7 +19,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-426E70" alt="MIT license"></a>
 </p>
 
-**Orla plays a local video behind your desktop icons.** Drop a file on the menu bar icon and it loops silently across your displays. Your Mac keeps its original wallpaper. Quit Orla and it’s back.
+**Orla plays a local video behind your desktop icons.** Drop a MOV, MP4, or M4V file on the menu bar icon and it loops silently across your displays. On macOS Tahoe, you can also [show the same video on your Lock Screen](#lock-screen-video).
 
 Orla is free and open source. It runs locally with no accounts, ads, analytics, or subscriptions.
 
@@ -48,24 +50,42 @@ An exact match prints `Orla.zip: OK`. The checksum checks file integrity. It doe
 | --- | --- |
 | **Pause** or **Resume** | Freeze the current frame or keep playing. Orla remembers your choice across launches. |
 | **Change…** | Pick another video. Orla checks that it can decode a frame before switching. |
-| **×** | Reveal the original wallpaper and forget the selected video. The file stays on disk. |
+| **×** | Stop playback, restore previous system selections if needed, and forget the video. Your original file stays on disk. |
 | **Settings → Fill / Fit** | Fill the screen by cropping the edges, or show the entire frame with black bars where needed. |
 | **Show on all displays** | Keep every screen in sync. Turn this off for the main display only. |
 | **Open at login** | Restore your wallpaper when you sign in. This is off by default. |
+| **Show on Lock Screen (Beta)** | Use the same video for the system wallpaper and screen saver across all displays and Spaces on macOS 26 Tahoe. |
 
 With the panel open, use **⌘O** to pick a video, **Space** to pause or resume, **⌘,** for settings, and **⌘Q** to quit.
 
-### Playback and battery
+## Lock Screen video
+
+**New in [Orla 0.2.0](docs/releases/0.2.0.md) · Beta · macOS 26 Tahoe only**
+
+This option is off by default. Choose a clip you’re comfortable showing to anyone who can see your locked Mac.
+
+1. Select a video in Orla and quit **System Settings**.
+2. In Orla, open **Settings → Show on Lock Screen (Beta)**. Read the notice and click **Enable Lock Screen Video**.
+3. Wait for Orla to finish preparing a silent local copy. Press **Control + Command + Q** to lock your Mac and try it.
+
+macOS controls the animation on the Lock Screen. Orla’s pause, framing, and display settings control desktop playback only. The integration requires a compatible HEVC encoder and uses an undocumented wallpaper catalog that may change with macOS updates.
+
+> [!IMPORTANT]
+> Quitting Orla stops the desktop loop. The system wallpaper and screen saver stay active. **Turn the switch off before uninstalling** to restore your previous selections and remove Orla’s copies.
+
+See the [Lock Screen guide](docs/lock-screen.md) for storage, privacy, troubleshooting, and recovery. Orla 0.2.0 was tested through two consecutive lock and unlock cycles on macOS 26.6.2 with Apple silicon.
+
+## Playback and battery
 
 Orla uses one AVFoundation player for all displays and skips audio tracks. It pauses when the displays sleep or your session becomes inactive. Two additional settings pause playback when macOS reports that the desktop is hidden or Low Power Mode is on. Both are enabled by default.
 
 For a lighter workload, start with a 1080p H.264 or HEVC clip at 24 or 30 fps. Power use depends on the codec, frame rate, resolution, and Mac.
 
-### Files and privacy
+## Files and privacy
 
-Use a local **MOV**, **MP4**, or **M4V** file with a video track that macOS can decode. Orla stores the file location and your settings in local preferences. It references the original video without copying, uploading, or transcoding it. If you move the file or disconnect its drive, choose it again when it’s available.
+Use a local **MOV**, **MP4**, or **M4V** file with a video track that macOS can decode. Orla stores the file location and your settings in local preferences. Normal desktop playback reads the original file in place. Only the optional Lock Screen feature makes a separate video copy. Nothing is uploaded. If you move the file or disconnect its drive, choose it again when it’s available.
 
-Orla draws a window behind Finder icons. Desktop clicks still go to Finder. The video appears while Orla is running, and your login screen and screen saver stay unchanged.
+Orla draws a window behind Finder icons. Desktop clicks still go to Finder. With the Lock Screen option off, Orla leaves your system wallpaper and screen saver unchanged.
 
 ## Build from source
 

@@ -37,7 +37,13 @@ struct ControlPanel: View {
                 SettingsView(wallpaper: wallpaper)
             } else {
                 preview
-                if let error = wallpaper.error {
+                if wallpaper.preparingLock {
+                    HStack {
+                        Text("Preparing Lock Screen video…").font(.callout)
+                        Spacer()
+                        Button("Cancel", action: wallpaper.cancelPreparation)
+                    }
+                } else if let error = wallpaper.error ?? wallpaper.lockError {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
@@ -51,7 +57,10 @@ struct ControlPanel: View {
         .onExitCommand {
             if settings { settings = false } else { close() }
         }
-        .onDisappear { settings = false }
+        .onDisappear {
+            settings = false
+            wallpaper.confirmLock = false
+        }
     }
 
     private var preview: some View {
@@ -74,7 +83,7 @@ struct ControlPanel: View {
                     Text("MOV, MP4, or M4V").font(.callout).opacity(0.85)
                 }.padding(15)
             }
-            if targeted || wallpaper.loading {
+            if targeted || wallpaper.loading || wallpaper.preparingLock {
                 ZStack {
                     Color.black.opacity(0.58)
                     if targeted {
@@ -89,7 +98,9 @@ struct ControlPanel: View {
         .frame(height: 156)
         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay {
-            DropTarget(targeted: $targeted, choose: choose) { url in wallpaper.load(url) }
+            if !wallpaper.preparingLock {
+                DropTarget(targeted: $targeted, choose: choose) { url in wallpaper.load(url) }
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -124,6 +135,7 @@ struct ControlPanel: View {
             }
         }
         .controlSize(.large)
+        .disabled(wallpaper.preparingLock)
     }
 }
 
@@ -164,14 +176,46 @@ private struct SettingsView: View {
                 }.buttonStyle(.link)
             }
             Divider()
-            Text("Videos play without sound. Quit Orla to reveal your Mac’s original wallpaper.")
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if wallpaper.canUseLockScreen || wallpaper.lockEnabled {
+                option("Show on Lock Screen (Beta)", $wallpaper.showOnLockScreen)
+                    .disabled(wallpaper.preparingLock || wallpaper.loading ||
+                              (!wallpaper.lockEnabled && wallpaper.poster == nil))
+                if wallpaper.confirmLock {
+                    note("Anyone can see this video while your Mac is locked. Orla will save a silent copy, set the system wallpaper and screen saver on all displays, and reload the wallpaper service. This stays on after quitting. Turn it off here to restore your settings.")
+                    HStack {
+                        Button("Cancel") { wallpaper.confirmLock = false }
+                        Button("Enable Lock Screen Video", action: wallpaper.enableLock)
+                            .buttonStyle(.borderedProminent)
+                    }
+                } else if wallpaper.preparingLock {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Preparing Lock Screen video…").font(.callout)
+                        Spacer()
+                        Button("Cancel", action: wallpaper.cancelPreparation)
+                    }
+                } else if let error = wallpaper.lockError {
+                    note(error)
+                } else if wallpaper.lockEnabled {
+                    note("Also active after quitting. Turn this off to restore your system wallpaper and screen saver.")
+                } else if wallpaper.poster == nil {
+                    note("Choose a video first to use it on the Lock Screen.")
+                } else {
+                    note("Experimental on macOS Tahoe. Uses a local copy of your video for the system wallpaper and screen saver.")
+                }
+            } else {
+                note("Videos play without sound. Quit Orla to reveal your Mac’s original wallpaper.")
+            }
         }
         .toggleStyle(.switch)
         .controlSize(.small)
         .font(.body)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.callout).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func option(_ title: String, _ value: Binding<Bool>) -> some View {

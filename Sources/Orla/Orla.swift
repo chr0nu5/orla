@@ -15,7 +15,7 @@ struct Orla {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
-    private let wallpaper = Wallpaper()
+    private let wallpaper = Wallpaper(lockScreen: .system)
     private let popover = NSPopover()
     private var statusItem: NSStatusItem?
     private var outsideClick: Any?
