@@ -14,9 +14,9 @@
 
 <p align="center">
   <a href="https://github.com/chr0nu5/orla/actions/workflows/ci.yml"><img src="https://github.com/chr0nu5/orla/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and test status"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-55516D?logo=apple&logoColor=white" alt="macOS 13 or later">
-  <img src="https://img.shields.io/badge/Apple_silicon_%2B_Intel-6957AE" alt="Apple silicon and Intel">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-426E70" alt="MIT license"></a>
+  <img src="docs/badges/macos.svg" alt="macOS 13 or later">
+  <img src="docs/badges/architectures.svg" alt="Apple silicon and Intel">
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT license"></a>
 </p>
 
 **Orla plays a local video behind your desktop icons.** Drop a MOV, MP4, or M4V file on the menu bar icon and it loops silently across your displays. On macOS Tahoe, you can also [show the same video on your Lock Screen](#lock-screen-video).

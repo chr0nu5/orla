@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="20" role="img" aria-labelledby="title">
+  <title id="title">Apple silicon and Intel</title>
+  <rect width="128" height="20" rx="3" fill="#6957ae"/>
+  <text x="64" y="14" fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" text-anchor="middle">Apple silicon + Intel</text>
+</svg>
